@@ -101,6 +101,23 @@
   background: rgb(42 14 20 / 0.45);
   color: var(--paper);
 }
+.signout-btn {
+  margin-left: 6px;
+  padding: 8px 14px;
+  border: 1.5px solid rgb(255 251 244 / 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.signout-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
 .avatar {
   display: grid;
   place-items: center;

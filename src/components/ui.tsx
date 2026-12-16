@@ -47,7 +47,7 @@ export function Brand() {
 
 type NavItem = { href: string; label: string; current?: boolean; hideSm?: boolean };
 
-export function TopBar({ nav = [], user }: { nav?: NavItem[]; user?: string }) {
+export function TopBar({ nav = [], user, canSignOut }: { nav?: NavItem[]; user?: string; canSignOut?: boolean }) {
   return (
     <header className="topbar">
       <Brand />
@@ -58,13 +58,11 @@ export function TopBar({ nav = [], user }: { nav?: NavItem[]; user?: string }) {
           </Link>
         ))}
         {user && (
-          <>
-            <span className="avatar" title={user} aria-label={`Signed in as ${user}`}>
-              {initials(user)}
-            </span>
-            <SignOutButton />
-          </>
+          <span className="avatar" title={user} aria-label={`Signed in as ${user}`}>
+            {initials(user)}
+          </span>
         )}
+        {(user || canSignOut) && <SignOutButton />}
       </nav>
     </header>
   );

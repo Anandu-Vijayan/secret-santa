@@ -9,7 +9,7 @@ export default function AdminSetup() {
     <>
       <Snow />
       <main className="page page-narrow">
-        <TopBar />
+        <TopBar canSignOut />
         <div className="onb-head" style={{ padding: "8px 0 22px" }}>
           <span className="kicker">Organiser setup</span>
           <h1>Create your company space</h1>

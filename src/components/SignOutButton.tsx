@@ -4,7 +4,7 @@ import { signOut } from "@/lib/api";
 
 export function SignOutButton() {
   return (
-    <button type="button" className="link-btn" onClick={signOut} style={{ marginLeft: 6 }}>
+    <button type="button" className="signout-btn" onClick={signOut}>
       Sign out
     </button>
   );
