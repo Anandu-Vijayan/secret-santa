@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ErrorNote } from "@/components/States";
 import { LockIcon } from "@/components/ui";
+import { RevealBurst } from "@/components/tour/RevealBurst";
 import { restingAngle, spinTo, Wheel } from "@/components/Wheel";
 import { api, ApiError, type Me, type Reveal, type Wish } from "@/lib/api";
 
@@ -106,6 +107,7 @@ export function SpinPanel({ me, initial }: { me: Me; initial: Reveal | null }) {
       {phase === "done" && result && (
         <>
           {fresh && <Confetti />}
+          {fresh && <RevealBurst />}
           <section className="result" aria-live="polite">
             <div className="card">
               <span className="kicker">You are Secret Santa for</span>

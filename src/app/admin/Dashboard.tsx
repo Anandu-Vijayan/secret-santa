@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ErrorNote, FormError, Loading } from "@/components/States";
 import { LockIcon, TopBar } from "@/components/ui";
 import { adminNav } from "@/lib/adminNav";
+import { DrawShuffle } from "@/components/tour/DrawShuffle";
 import { api, ApiError, useApi, type Me } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
@@ -130,6 +131,7 @@ function Step({ n, state, title, sub }: { n: number; state: "done" | "now" | "to
 function DrawCard({ o, onDone }: { o: Overview; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [mode, setMode] = useState<"draw" | "late">("draw");
   if (!o.event) return null;
   const drawn = o.event.status === "open";
   const locked = drawn && o.draw.revealed > 0;
@@ -139,6 +141,7 @@ function DrawCard({ o, onDone }: { o: Overview; onDone: () => void }) {
   async function addLate() {
     const who = `${late} ${late === 1 ? "person who signed" : "people who signed"} in after the draw`;
     if (!window.confirm(`Add ${who}? Nobody who has already spun will see a change.`)) return;
+    setMode("late");
     setBusy(true);
     setErr(null);
     try {
@@ -156,6 +159,7 @@ function DrawCard({ o, onDone }: { o: Overview; onDone: () => void }) {
       ? `Redraw names for ${o.members.active} people? Current pairings will be replaced.`
       : `Draw names for the ${o.members.active} people who have signed in?${waiting ? ` ${waiting} who haven't signed in yet will be left out.` : ""}`;
     if (!window.confirm(msg)) return;
+    setMode("draw");
     setBusy(true);
     setErr(null);
     try {
@@ -186,6 +190,7 @@ function DrawCard({ o, onDone }: { o: Overview; onDone: () => void }) {
         </p>
       )}
       <FormError message={err} />
+      {busy && <DrawShuffle label={mode === "late" ? "Santa is adding your late joiners…" : "Santa is shuffling the name tags…"} />}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
         {late > 0 && (
           <button className="btn btn-gold btn-sm" onClick={addLate} disabled={busy}>
