@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./portal.css";
+import "./tour.css";
 
 // Self-hosted (OFL licensed) so builds never depend on reaching Google Fonts.
 const display = localFont({

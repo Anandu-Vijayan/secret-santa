@@ -84,6 +84,13 @@ export default defineSchema({
     .index("by_event", ["eventId"])
     .index("by_event_giver", ["eventId", "giverId"]),
 
+  // Sliding-window counters for login / register throttling. key = sha256 of the thing being limited.
+  attempts: defineTable({
+    key: v.string(),
+    count: v.number(),
+    resetAt: v.number(),
+  }).index("by_key", ["key"]),
+
   auditLog: defineTable({
     orgId: v.id("organizations"),
     actorId: v.optional(v.id("members")),

@@ -11,7 +11,7 @@ type Action = "signin" | "register";
 const copy: Record<Mode, { title: string; lead: string }> = {
   staff: {
     title: "Join your team's Secret Santa",
-    lead: "Use the email your admin added. You'll make a wishlist, then spin.",
+    lead: "Use your name and work email exactly as your organiser entered them. You'll make a wishlist, then spin.",
   },
   admin: {
     title: "Set up Secret Santa for your company",
@@ -38,7 +38,12 @@ export function LoginCard({ initial, action, error }: { initial: Mode; action: A
     try {
       const r = await api<{ next: string }>(register ? "/auth/register" : "/auth/login", {
         method: "POST",
-        body: { email: f.get("email"), password: f.get("password"), ...(register ? { name: f.get("name") } : {}), intent: mode },
+        body: {
+          email: f.get("email"),
+          password: f.get("password"),
+          ...(register ? { name: f.get("name") } : {}),
+          intent: mode,
+        },
       });
       window.location.assign(r.next);
     } catch (e) {
@@ -76,7 +81,7 @@ export function LoginCard({ initial, action, error }: { initial: Mode; action: A
       <form onSubmit={submit} className="form-grid" style={{ textAlign: "left" }}>
         {register && (
           <label className="lbl">
-            Name
+            {mode === "staff" ? "Full name (as on your company's list)" : "Name"}
             <input className="input" name="name" autoComplete="name" required maxLength={60} />
           </label>
         )}

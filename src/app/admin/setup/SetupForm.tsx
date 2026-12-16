@@ -21,6 +21,7 @@ export function SetupForm() {
           name: f.get("company"),
           allowedDomain: f.get("domain") || "",
           event: { name: f.get("event"), budget: f.get("budget"), exchangeDate: f.get("date") || null },
+          gender: f.get("gender"),
         },
       });
       window.location.assign("/admin/staff");
@@ -45,6 +46,17 @@ export function SetupForm() {
           </span>
           <input className="input" name="domain" placeholder="northwind.com" maxLength={100} />
           <span className="hint">You won&apos;t be able to add emails outside this domain.</span>
+        </label>
+        <label className="lbl">
+          Your gender
+          <select className="input" name="gender" required defaultValue="">
+            <option value="" disabled>
+              Select…
+            </option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+          <span className="hint">You take part in the draw too. Men are matched with women only; women can get anyone.</span>
         </label>
         <hr style={{ border: 0, borderTop: "1px dashed rgb(43 15 20 / 0.2)", margin: "6px 0" }} />
         <label className="lbl">

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ErrorNote } from "@/components/States";
 import { LockIcon } from "@/components/ui";
+import { RevealBurst } from "@/components/tour/RevealBurst";
 import { restingAngle, spinTo, Wheel } from "@/components/Wheel";
 import { api, ApiError, type Me, type Reveal, type Wish } from "@/lib/api";
 
@@ -94,7 +95,7 @@ export function SpinPanel({ me, initial }: { me: Me; initial: Reveal | null }) {
             <LockIcon />
             {ev?.status === "draft"
               ? "The wheel unlocks once your organiser runs the draw. Meanwhile, fill in your wishlist."
-              : "You joined after the names were drawn. Ask your organiser to redraw (possible until someone spins)."}
+              : "You joined after the names were drawn. Ask your organiser to add late joiners; you'll be able to spin once they do."}
           </p>
         ))}
       {phase === "spinning" && (
@@ -106,6 +107,7 @@ export function SpinPanel({ me, initial }: { me: Me; initial: Reveal | null }) {
       {phase === "done" && result && (
         <>
           {fresh && <Confetti />}
+          {fresh && <RevealBurst />}
           <section className="result" aria-live="polite">
             <div className="card">
               <span className="kicker">You are Secret Santa for</span>

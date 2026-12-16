@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Snow, TopBar } from "@/components/ui";
 import { Wheel } from "@/components/Wheel";
+import { HeroScene } from "@/components/tour/HeroScene";
+import { TourScenes } from "@/components/tour/TourScenes";
 
 const demoNames = ["Anjali", "Rahul", "Fathima", "Meera", "Vishnu", "Sneha", "Kiran", "Divya", "Joel", "Nisha"];
 
@@ -14,8 +16,8 @@ export default function Landing() {
             { href: "/signup", label: "Sign up" },
           ]} />
 
-        <section className="hero">
-          <div>
+        <HeroScene>
+          <div className="hero-text">
             <span className="kicker">Office gift exchange, sorted</span>
             <h1>
               Spin the wheel.
@@ -46,27 +48,11 @@ export default function Landing() {
               }
             />
           </div>
-        </section>
+        </HeroScene>
 
-        <ol className="how" aria-label="How it works">
-          <li className="card card-dark">
-            <div className="num">1</div>
-            <h3>Admin adds the team</h3>
-            <p>Create your company space, then add staff one by one or upload a CSV.</p>
-          </li>
-          <li className="card card-dark">
-            <div className="num">2</div>
-            <h3>Everyone makes a wishlist</h3>
-            <p>Staff sign in with their work email and list a few gifts they would love.</p>
-          </li>
-          <li className="card card-dark">
-            <div className="num">3</div>
-            <h3>One spin each</h3>
-            <p>The wheel lands on your giftee and shows their wishlist. Nobody else sees it.</p>
-          </li>
-        </ol>
+        <TourScenes />
 
-        <div className="trust">
+        <div className="trust scene-trust">
           <span>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" />

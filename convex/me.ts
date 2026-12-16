@@ -148,7 +148,7 @@ export const spin = mutation({
       .query("assignments")
       .withIndex("by_event_giver", (q) => q.eq("eventId", ev!._id).eq("giverId", a.member.memberId))
       .unique();
-    if (!asg) conflict("not_in_draw", "You joined after the draw. Ask your admin to redraw.");
+    if (!asg) conflict("not_in_draw", "You joined after the draw. Ask your organiser to add late joiners.");
     if (asg!.revealedAt) conflict("already_spun", "You've already spun. Your result is saved.");
     await ctx.db.patch(asg!._id, { revealedAt: Date.now() });
     return reveal(ctx, a.member.orgId, ev!._id, a.member.memberId, asg!.gifteeEnc);

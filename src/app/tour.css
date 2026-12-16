@@ -1,0 +1,858 @@
+/* ------------------------------------------------------------------
+   Christmas tour: storybook frames, hero scene, pinned scroll film.
+   Pale twilight palette on purpose (the page stays light and warm, not a night theme).
+   Default state = final state: with no JS or with reduced motion, every scene is simply visible.
+------------------------------------------------------------------- */
+:root {
+  --dusk-1: #b3a2dc;
+  --dusk-2: #e7b2cd;
+  --dusk-3: #f8cbbd;
+  --dusk-4: #ffe6c6;
+  --hill-far: #d7c6ea;
+  --hill-mid: #f3d5dc;
+  --wood: #e9cba9;
+  --wall: #f9e6d4;
+}
+
+.scene-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  isolation: isolate;
+  color: var(--ink);
+  box-shadow: 0 40px 70px -42px rgb(20 4 8 / 0.8);
+}
+.scene-frame h1,
+.scene-frame h2,
+.scene-frame h3 {
+  color: var(--ink);
+}
+
+/* ---------------------------- hero ---------------------------- */
+.scene-hero {
+  min-height: clamp(560px, 80svh, 780px);
+  background: linear-gradient(180deg, var(--dusk-1) 0%, var(--dusk-2) 40%, var(--dusk-3) 72%, var(--dusk-4) 100%);
+}
+.sky,
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sun {
+  position: absolute;
+  left: 8%;
+  bottom: 24%;
+  width: clamp(120px, 18vw, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 238 196 / 0.95), rgb(255 226 170 / 0.5) 45%, transparent 70%);
+}
+.star {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: var(--paper);
+  border-radius: 50%;
+  opacity: 0.85;
+}
+.cloud {
+  position: absolute;
+  height: 34px;
+  border-radius: 40px;
+  background: rgb(255 251 244 / 0.7);
+}
+.cloud::before,
+.cloud::after {
+  content: "";
+  position: absolute;
+  background: inherit;
+  border-radius: 50%;
+}
+.cloud::before {
+  width: 46%;
+  aspect-ratio: 1;
+  left: 14%;
+  top: -48%;
+}
+.cloud::after {
+  width: 34%;
+  aspect-ratio: 1;
+  left: 50%;
+  top: -34%;
+}
+.sleigh-lane {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.sleigh {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(260px, 36vw, 470px);
+  will-change: transform;
+}
+.layer-hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.layer-hills svg.hill {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.layer-far {
+  height: 40%;
+  z-index: 1;
+}
+.layer-mid {
+  height: 34%;
+  z-index: 2;
+}
+.layer-near {
+  height: 24%;
+  z-index: 4;
+}
+.prop {
+  position: absolute;
+  height: auto;
+}
+.hero-content {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 40px;
+  padding: clamp(96px, 11vw, 150px) clamp(22px, 4vw, 56px) clamp(170px, 24vw, 260px);
+}
+.scene-hero .kicker {
+  color: var(--cranberry);
+}
+.scene-hero h1 {
+  font-size: clamp(2.5rem, 5.4vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.scene-hero h1 em {
+  font-style: normal;
+  color: var(--cranberry);
+}
+.scene-hero p {
+  margin-top: 20px;
+  max-width: 46ch;
+  font-size: 1.12rem;
+  color: rgb(43 15 20 / 0.82);
+}
+.scene-hero .link-btn {
+  color: var(--cranberry);
+}
+.scene-hero .hero-art .wheel-wrap {
+  width: min(380px, 100%);
+}
+.hero-text > * {
+  will-change: transform, opacity;
+}
+
+/* ---------------------------- tour ---------------------------- */
+.tour-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: 28px;
+}
+.tour-head {
+  text-align: center;
+  padding: 6px 0 20px;
+}
+.tour-head h2 {
+  color: var(--paper);
+  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
+}
+.tour-head p {
+  color: var(--text-soft);
+  margin-top: 4px;
+  font-size: 0.98rem;
+}
+.tour-frame {
+  width: 100%;
+  height: clamp(540px, 74svh, 700px);
+  background: var(--wall);
+}
+.tour-track {
+  display: flex;
+  height: 100%;
+  width: 300%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.panel {
+  position: relative;
+  flex: 0 0 33.3334%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+}
+.panel-art {
+  position: absolute;
+  inset: 0;
+}
+.panel-1 {
+  background: #fbebdc;
+}
+.panel-2 {
+  background: #f3dcdc;
+}
+.panel-3 {
+  background: #f7d9cc;
+}
+.panel-text {
+  position: absolute;
+  z-index: 5;
+  left: clamp(18px, 3vw, 40px);
+  top: max(56px, 12cqh);
+  width: min(340px, 34%);
+  background: var(--paper);
+  border-radius: 18px;
+  padding: 20px 22px 22px;
+  box-shadow: 0 24px 40px -26px rgb(43 15 20 / 0.6);
+}
+.panel-text .num {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--cranberry);
+}
+.panel-text h3 {
+  margin-top: 8px;
+  font-size: 1.25rem;
+}
+.panel-text p {
+  margin-top: 6px;
+  font-size: 0.98rem;
+  color: rgb(43 15 20 / 0.78);
+}
+.panel-text .hero-cta {
+  margin-top: 18px;
+}
+.panel-text .link-btn {
+  color: var(--cranberry);
+}
+.tour-dots {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgb(255 251 244 / 0.8);
+}
+.tour-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(43 15 20 / 0.25);
+  transition: transform 0.3s, background 0.3s;
+}
+.tour-dots i.on {
+  background: var(--cranberry);
+  transform: scale(1.5);
+}
+
+/* shared panel props. Sizes use container units so each scene scales as one picture. */
+.p {
+  position: absolute;
+  height: auto;
+}
+.floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22cqh;
+  background: linear-gradient(180deg, #e9cba9, #ddb88f);
+}
+
+/* panel 1: workshop */
+.panel-1 .panel-art {
+  background: linear-gradient(180deg, #fbebdc 0%, var(--wall) 100%);
+}
+.window {
+  position: absolute;
+  right: 7cqw;
+  top: 7cqh;
+  width: 24cqw;
+  height: 30cqh;
+  border-radius: 14px 14px 6px 6px;
+  border: 6px solid #fff;
+  outline: 3px solid #d9a77c;
+  background: linear-gradient(180deg, var(--dusk-1), var(--dusk-3));
+  overflow: hidden;
+}
+.window::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28%;
+  background: var(--paper);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(#fff, #fff) center/6px 100% no-repeat, linear-gradient(#fff, #fff) center/100% 6px no-repeat;
+}
+.garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 12cqh;
+}
+.garland .bulb {
+  animation: twinkle 1.6s ease-in-out infinite;
+}
+.belt {
+  z-index: 3;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18cqh;
+  height: 30px;
+  background: var(--spruce);
+  border-top: 5px solid #2a6552;
+  border-radius: 6px;
+  box-shadow: 0 10px 0 -2px rgb(43 15 20 / 0.18);
+}
+.belt::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0 0;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgb(255 255 255 / 0.12) 22px 26px);
+}
+.belt-gift {
+  z-index: 2;
+  position: absolute;
+  left: 10%;
+  bottom: calc(18cqh + 30px);
+  width: 13cqh;
+  min-width: 70px;
+}
+.belt-gift svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gift-tag-wrap {
+  /* a plain flex row centres the tag, so GSAP is free to animate the tag's own transform */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: center;
+}
+.gift-tag {
+  position: relative;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(43 15 20 / 0.25);
+}
+.gift-tag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1.5px;
+  height: 8px;
+  background: #9a6a46;
+}
+.p-elf-a {
+  left: 44cqw;
+  bottom: 27cqh;
+  height: 40cqh;
+  z-index: 1;
+}
+.p-elf-b {
+  left: 80cqw;
+  bottom: 27cqh;
+  height: 40cqh;
+  z-index: 1;
+}
+.p-shelf {
+  right: 8cqw;
+  top: 45cqh;
+  width: 24cqw;
+}
+.shelf-plank {
+  position: absolute;
+  right: 6cqw;
+  top: 49cqh;
+  width: 28cqw;
+  height: 8px;
+  border-radius: 4px;
+  background: #c8956a;
+}
+
+/* panel 2: Santa's list */
+.panel-2 .panel-art {
+  background: linear-gradient(180deg, #f3dcdc 0%, #f9e6d4 70%);
+}
+.p-santa-desk {
+  left: 38cqw;
+  bottom: 19cqh;
+  height: 58cqh;
+}
+.desk {
+  position: absolute;
+  left: 32cqw;
+  width: 64cqw;
+  bottom: 0;
+  height: 22cqh;
+  background: linear-gradient(180deg, #b9774c, #9d6038);
+  border-top: 8px solid #cf8f62;
+  border-radius: 10px 10px 0 0;
+  z-index: 3;
+}
+.scroll {
+  position: absolute;
+  z-index: 4;
+  left: 58cqw;
+  bottom: 18cqh;
+  width: 34cqw;
+  min-width: 250px;
+  background: #fffaf0;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 16px 20px 18px;
+  box-shadow: 0 14px 26px -12px rgb(43 15 20 / 0.55);
+  transform-origin: 50% 100%;
+}
+.scroll::before,
+.scroll::after {
+  content: "";
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(#e7c58c, #cf9f5b);
+}
+.scroll::before {
+  top: -7px;
+}
+.scroll::after {
+  bottom: -7px;
+}
+.scroll h4 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.15rem;
+  color: var(--cranberry);
+  text-align: center;
+}
+.scroll ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.scroll li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+  border-bottom: 1px dashed rgb(43 15 20 / 0.18);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.scroll li b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--spruce);
+  color: #fff;
+  font-size: 0.72rem;
+}
+.scroll .line-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.p-envelope {
+  right: 6cqw;
+  top: 12cqh;
+  width: 90px;
+  z-index: 4;
+}
+.p-star {
+  position: absolute;
+  color: var(--gold-deep);
+}
+
+/* panel 3: the wheel stage */
+.panel-3 .panel-art {
+  background: radial-gradient(circle at 62% 46%, #fff3d6 0%, #f7d9cc 48%, #e9b9c9 100%);
+}
+.stage-wheel {
+  position: absolute;
+  left: 52cqw;
+  top: 50%;
+  transform: translate(-50%, -52%);
+  width: min(54cqh, 38cqw);
+  min-width: 210px;
+}
+.stage-wheel .wheel-wrap {
+  width: 100%;
+}
+.p-santa-stage {
+  left: 76cqw;
+  bottom: 14cqh;
+  height: 58cqh;
+}
+.p-snowman {
+  left: 14cqw;
+  bottom: 11cqh;
+  height: 30cqh;
+}
+.p-gift-a {
+  left: 30cqw;
+  bottom: 9cqh;
+  height: 15cqh;
+}
+.p-gift-b {
+  left: 93cqw;
+  bottom: 9cqh;
+  height: 17cqh;
+}
+.stage-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18cqh;
+  background: var(--paper);
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+}
+.burst {
+  position: absolute;
+  left: 52cqw;
+  top: 44cqh;
+  width: 0;
+  height: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.burst i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+}
+.burst i:nth-child(4n + 1) {
+  background: var(--gold);
+}
+.burst i:nth-child(4n + 2) {
+  background: var(--cranberry);
+}
+.burst i:nth-child(4n + 3) {
+  background: var(--spruce);
+}
+.burst i:nth-child(4n) {
+  background: #fff;
+}
+
+/* ---------------------------- trust strip ---------------------------- */
+.scene-trust {
+  margin-top: 28px;
+}
+
+/* ---------------------------- small screens and reduced motion ---------------------------- */
+@media (max-width: 899px) {
+  .hero-content {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding-top: 84px;
+    padding-bottom: 210px;
+  }
+  /* on a tall, narrow frame the hills are sized in pixels so they never climb over the sign-up links */
+  .layer-far {
+    height: 190px;
+  }
+  .layer-mid {
+    height: 150px;
+  }
+  .layer-near {
+    height: 96px;
+  }
+  .scene-hero .hero-art .wheel-wrap {
+    width: min(300px, 78%);
+  }
+  .tour-frame {
+    height: auto;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    border-radius: 0;
+  }
+  .tour-track {
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    gap: 18px;
+  }
+  .panel {
+    flex-basis: auto;
+    height: 650px;
+    border-radius: 24px;
+    box-shadow: 0 30px 50px -36px rgb(20 4 8 / 0.8);
+  }
+  .panel-text {
+    width: auto;
+    right: 14px;
+    left: 14px;
+    top: 14px;
+    padding: 16px 18px 18px;
+  }
+  /* the card gets the top of the panel, the picture gets the rest */
+  .panel-art {
+    top: 215px;
+  }
+  .panel-3 .panel-text .hero-cta {
+    margin-top: 12px;
+  }
+  .tour-dots {
+    display: none;
+  }
+  .p-elf-a {
+    left: 14cqw;
+    height: 34cqh;
+    bottom: 24cqh;
+  }
+  .p-elf-b {
+    left: 62cqw;
+    height: 34cqh;
+    bottom: 24cqh;
+  }
+  .window {
+    display: none;
+  }
+  .p-santa-desk {
+    left: 4cqw;
+    height: 40cqh;
+    bottom: 16cqh;
+  }
+  .desk {
+    left: 0;
+    width: 100%;
+    height: 17cqh;
+  }
+  .scroll {
+    left: 40cqw;
+    width: 54cqw;
+    min-width: 0;
+    bottom: 13cqh;
+    padding: 12px 14px 14px;
+  }
+  .scroll li {
+    font-size: 0.82rem;
+  }
+  .scroll .line-text {
+    white-space: normal;
+  }
+  .p-envelope {
+    width: 56px;
+    top: 4cqh;
+  }
+  .stage-wheel {
+    left: 46cqw;
+    top: 46%;
+    width: min(36cqh, 62cqw);
+    min-width: 0;
+  }
+  .p-santa-stage {
+    left: 62cqw;
+    height: 30cqh;
+    bottom: 12cqh;
+  }
+  .p-snowman {
+    left: 2cqw;
+    height: 22cqh;
+    bottom: 12cqh;
+  }
+  .p-gift-a,
+  .p-gift-b {
+    display: none;
+  }
+}
+/* Reduced motion on a wide screen: nothing pans, so the three scenes stack as plain pictures */
+@media (prefers-reduced-motion: reduce) and (min-width: 900px) {
+  .tour-frame {
+    height: auto;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    border-radius: 0;
+  }
+  .tour-track {
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    gap: 22px;
+  }
+  .panel {
+    flex-basis: auto;
+    height: clamp(540px, 74svh, 700px);
+    border-radius: 28px;
+    box-shadow: 0 40px 70px -42px rgb(20 4 8 / 0.8);
+  }
+  .tour-dots {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .garland .bulb,
+  .win-glow {
+    animation: none;
+  }
+}
+
+/* ---------------------------- spin reveal and draw shuffle (in-app moments) ---------------------------- */
+.reveal-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 30px);
+  height: 210px;
+  margin: 8px auto 0;
+  max-width: 520px;
+}
+.reveal-stage .rv-santa {
+  height: 190px;
+  width: auto;
+}
+.reveal-stage .rv-elf {
+  height: 150px;
+  width: auto;
+}
+.rv-gift-wrap {
+  position: relative;
+  align-self: flex-end;
+  width: 110px;
+}
+.rv-gift-wrap .rv-gift {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.rv-spark {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 12px;
+  height: 12px;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+}
+.rv-spark:nth-child(3n) {
+  background: var(--paper);
+}
+.rv-bubble {
+  position: absolute;
+  left: 52%;
+  top: 4px;
+  padding: 6px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--paper);
+  color: var(--cranberry);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.15rem;
+  box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.5);
+}
+.draw-shuffle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.draw-shuffle p {
+  font-weight: 600;
+  color: var(--cranberry);
+}
+.ds-scene {
+  position: relative;
+  flex: none;
+  width: 190px;
+  height: 190px;
+  margin-right: 6px;
+}
+.ds-ring,
+.ds-gift {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.ds-ring {
+  width: 0;
+  height: 0;
+}
+.ds-pos {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.ds-tag {
+  display: block;
+  margin: -12px 0 0 -14px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: var(--paper);
+  border: 1.5px solid var(--gold-deep);
+  color: var(--cranberry);
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: 0 3px 8px rgb(43 15 20 / 0.25);
+}
+.ds-gift {
+  width: 62px;
+  height: auto;
+  margin: -34px 0 0 -31px;
+}
+@media (max-width: 899px) {
+  .reveal-stage .rv-santa {
+    height: 150px;
+  }
+  .reveal-stage .rv-elf {
+    height: 120px;
+  }
+  .rv-gift-wrap {
+    width: 86px;
+  }
+}
