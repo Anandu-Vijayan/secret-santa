@@ -55,6 +55,20 @@ export function isoDate(value: string): string {
   return value;
 }
 
+// ---------------------------------------------------------------- names
+/**
+ * Compare names the way a person would: ignore case, accents, punctuation and extra spaces.
+ * "  José  Álvarez " and "jose alvarez" match; "R. Kumar" and "Ravi Kumar" do not.
+ */
+export const normName = (s: string) =>
+  s
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 export const domainOk = (email: string, domain: string | undefined) => !domain || email.endsWith(`@${domain}`);
 
 // ---------------------------------------------------------------- sessions and auth

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/server/api";
 import { env } from "@/server/env";
 import { hashPassword, PASSWORD_MAX, PASSWORD_MIN } from "@/server/password";
-import { convexClient, csrfBlock, json, newToken, setSession, sha256Hex, toResponse } from "@/server/session";
+import { clientIp, convexClient, csrfBlock, json, newToken, setSession, sha256Hex, throttle, toResponse } from "@/server/session";
 
 // Create an account with email + password, then sign it in.
 export async function POST(req: NextRequest) {
@@ -18,9 +18,16 @@ export async function POST(req: NextRequest) {
   if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX)
     return json(400, "invalid_input", `Password must be ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`);
 
+  const c = convexClient();
   const token = newToken();
   try {
-    const { next } = await convexClient().mutation(api.auth.register, {
+    // Also guards invite-code guessing: 10 tries per email and 150 per IP per 15 minutes.
+    const limited = await throttle(c, [
+      { scope: "register:email", value: email, limit: 10 },
+      { scope: "register:ip", value: clientIp(req), limit: 150 },
+    ]);
+    if (limited) return limited;
+    const { next } = await c.mutation(api.auth.register, {
       secret: env().CONVEX_SERVER_SECRET,
       email,
       name,

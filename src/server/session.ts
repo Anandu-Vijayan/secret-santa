@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { NextResponse, type NextRequest } from "next/server";
+import { api } from "./api";
 import { env } from "./env";
 
 const ABSOLUTE_S = 14 * 24 * 3600;
@@ -60,3 +61,31 @@ export function toResponse(e: unknown): NextResponse {
   console.error("api error:", msg);
   return json(500, "server_error", "Something went wrong.");
 }
+
+// ---- throttling ----
+const WINDOW_MS = 15 * 60 * 1000;
+
+/** First hop of X-Forwarded-For (set by the host's proxy; not trustworthy if the app is exposed without one). */
+export const clientIp = (req: NextRequest) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+
+export const throttleKey = (scope: string, value: string) => sha256Hex(`${scope}:${value.trim().toLowerCase()}`);
+
+/**
+ * Count one attempt against each key. If any is over its limit, returns a 429 to send back instead of doing the work.
+ * Keys are hashed so the table never holds emails or IPs in the clear.
+ */
+export async function throttle(c: ReturnType<typeof convexClient>, rules: { scope: string; value: string; limit: number }[]): Promise<NextResponse | null> {
+  const secret = env().CONVEX_SERVER_SECRET;
+  let worst = 0;
+  for (const r of rules) {
+    const res = await c.mutation(api.auth.hit, { secret, key: throttleKey(r.scope, r.value), limit: r.limit, windowMs: WINDOW_MS });
+    if (!res.allowed) worst = Math.max(worst, res.retryAfterS);
+  }
+  if (!worst) return null;
+  const out = json(429, "too_many_attempts", `Too many attempts. Try again in ${Math.ceil(worst / 60)} minute(s).`);
+  out.headers.set("Retry-After", String(worst));
+  return out;
+}
+
+export const clearThrottle = (c: ReturnType<typeof convexClient>, scope: string, value: string) =>
+  c.mutation(api.auth.clearHits, { secret: env().CONVEX_SERVER_SECRET, key: throttleKey(scope, value) });

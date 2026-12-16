@@ -41,6 +41,7 @@ const routes: { method: string; path: string; run: Handler }[] = [
         name: str(x.body.name) as string,
         allowedDomain: str(x.body.allowedDomain),
         event: x.body.event as never,
+        gender: str(x.body.gender) as never,
       }),
   },
   { method: "GET", path: "/admin/overview", run: (x) => x.c.query(api.admin.overview, T(x)) },
@@ -49,7 +50,7 @@ const routes: { method: string; path: string; run: Handler }[] = [
     method: "POST",
     path: "/admin/members",
     run: (x) =>
-      x.c.mutation(api.admin.addMember, { ...T(x), name: str(x.body.name) as string, email: str(x.body.email) as string, department: str(x.body.department), gender: str(x.body.gender) as never }),
+      x.c.mutation(api.admin.addMember, { ...T(x), name: str(x.body.name) as string, email: str(x.body.email) as string, department: str(x.body.department), gender: str(x.body.gender) as never, allowSameName: x.body.allowSameName === true }),
   },
   {
     method: "POST",
@@ -66,6 +67,7 @@ const routes: { method: string; path: string; run: Handler }[] = [
     path: "/admin/members/:id",
     run: (x) => x.c.mutation(api.admin.updateMemberEmail, { ...T(x), id: x.id as string, email: str(x.body.email) as string }),
   },
+  { method: "POST", path: "/admin/members/:id/release", run: (x) => x.c.mutation(api.admin.releaseMember, { ...T(x), id: x.id as string }) },
   { method: "PATCH", path: "/admin/members/:id/gender", run: (x) => x.c.mutation(api.admin.setGender, { ...T(x), id: x.id as string, gender: str(x.body.gender) as never }) },
   { method: "DELETE", path: "/admin/members/:id", run: (x) => x.c.mutation(api.admin.removeMember, { ...T(x), id: x.id as string }) },
   {
@@ -80,6 +82,7 @@ const routes: { method: string; path: string; run: Handler }[] = [
       }),
   },
   { method: "POST", path: "/admin/event/draw", run: (x) => x.c.mutation(api.admin.draw, T(x)) },
+  { method: "POST", path: "/admin/event/draw/late", run: (x) => x.c.mutation(api.admin.drawLate, T(x)) },
 ];
 
 function match(method: string, segments: string[]): { run: Handler; id?: string } | null {

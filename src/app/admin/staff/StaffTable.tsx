@@ -20,7 +20,13 @@ type Member = {
   hasSpun: boolean;
 };
 
-type ImportResult = { dryRun: boolean; toAdd: number; preview: { name: string; email: string; department: string }[]; skipped: { row: number; reason: string }[] };
+type ImportResult = {
+  dryRun: boolean;
+  toAdd: number;
+  preview: { name: string; email: string; department: string }[];
+  skipped: { row: number; reason: string }[];
+  warnings?: { row: number; reason: string }[];
+};
 
 function Status({ m }: { m: Member }) {
   if (m.status === "invited") return <span className="pill pill-grey">Not signed in</span>;
@@ -46,13 +52,32 @@ export function StaffTable() {
 
   const rows = data.members.filter((r) => `${r.name} ${r.email} ${r.department}`.toLowerCase().includes(q.trim().toLowerCase()));
 
+  async function release(m: Member) {
+    if (!window.confirm(`Release ${m.name}?\n\nUse this if someone else signed up as ${m.name}. The seat goes back to "not signed in", and the real ${m.name} can then sign up with their name and email.`)) return;
+    setRowErr(null);
+    try {
+      const r = await api<{ hadSpun: boolean }>(`/admin/members/${m.id}/release`, { method: "POST", body: {} });
+      if (r.hadSpun) setRowErr(`${m.name} had already spun, so whoever held the seat has seen the result. It stays the same for the real ${m.name}.`);
+      reload();
+    } catch (e) {
+      setRowErr((e as ApiError).message);
+    }
+  }
+
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
     setAddErr(null);
     try {
-      await api("/admin/members", { method: "POST", body: { name: f.get("name"), email: f.get("email"), department: f.get("dept") ?? "", gender: f.get("gender") } });
+      const body = { name: f.get("name"), email: f.get("email"), department: f.get("dept") ?? "", gender: f.get("gender") };
+      try {
+        await api("/admin/members", { method: "POST", body });
+      } catch (err) {
+        // Same name as someone already listed: ask once, then add if the organiser says it's a different person.
+        if (!(err instanceof ApiError) || err.code !== "same_name" || !window.confirm(`${err.message}\n\nAdd anyway?`)) throw err;
+        await api("/admin/members", { method: "POST", body: { ...body, allowSameName: true } });
+      }
       form.reset();
       addRef.current?.close();
       reload();
@@ -110,7 +135,7 @@ export function StaffTable() {
         <div>
           <span className="kicker">{me.current?.orgName} · Admin</span>
           <h1>Staff</h1>
-          <p>Add people here, then share the sign-in link. They create an account using the same email.</p>
+          <p>Add your employees here (or import a CSV). Only people on this list can create an account, by entering their name and work email exactly as listed here.</p>
         </div>
       </div>
 
@@ -184,6 +209,11 @@ export function StaffTable() {
                         Edit email
                       </button>
                     )}
+                    {m.role !== "admin" && m.status === "active" && (
+                      <button className="btn btn-ghost-ink btn-sm" style={{ marginRight: 8 }} onClick={() => release(m)} aria-label={`Release ${m.name}`} title="Someone else signed up as this person? Release the seat.">
+                        Release
+                      </button>
+                    )}
                     {m.role !== "admin" && (
                       <button className="btn btn-ghost-ink btn-sm" onClick={() => remove(m)} aria-label={`Remove ${m.name}`}>
                         Remove
@@ -211,7 +241,7 @@ export function StaffTable() {
         <form className="dialog-body" onSubmit={add}>
           <h2 id="add-title">Add a person</h2>
           <p className="card-muted" style={{ marginTop: 4 }}>
-            They create an account using this exact email.
+            They can create an account only by entering this exact name and email.
           </p>
           <div className="form-grid" style={{ marginTop: 18 }}>
             <label className="lbl">
@@ -342,8 +372,13 @@ function CsvImport({ onClose, onImported }: { onClose: () => void; onImported: (
             {preview.skipped.length > 0 && <>, {preview.skipped.length} skipped</>}.
           </p>
           {preview.skipped.slice(0, 5).map((s) => (
-            <p key={s.row} className="card-muted">
+            <p key={`s${s.row}`} className="card-muted">
               Row {s.row}: {s.reason}
+            </p>
+          ))}
+          {(preview.warnings ?? []).slice(0, 5).map((w) => (
+            <p key={`w${w.row}`} className="card-muted">
+              Row {w.row}: {w.reason}
             </p>
           ))}
         </div>

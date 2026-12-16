@@ -16,10 +16,11 @@ import {
   isoDate,
   needAdmin,
   needUser,
+  normName,
   notFound,
   text,
 } from "./lib/common";
-import { drawMatched, encrypt } from "./lib/crypto";
+import { decrypt, drawMatched, encrypt, shuffle } from "./lib/crypto";
 
 const genderArg = v.union(v.literal("male"), v.literal("female"));
 
@@ -65,6 +66,7 @@ export const createOrg = mutation({
     name: v.string(),
     allowedDomain: v.optional(v.string()),
     event: v.object({ name: v.string(), budget: v.optional(v.string()), exchangeDate: v.optional(v.union(v.string(), v.null())) }),
+    gender: v.optional(genderArg), // the organiser takes part in the draw too, so the draw rule needs theirs
   },
   handler: async (ctx, a) => {
     const u = needUser(await authM(ctx, a.token));
@@ -84,6 +86,7 @@ export const createOrg = mutation({
       email: u.email,
       name: u.name.slice(0, 60),
       department: "",
+      gender: a.gender,
       role: "admin",
       status: "active",
     });
@@ -105,10 +108,13 @@ export const overview = query({
     for (const m of members) {
       if (await ctx.db.query("wishes").withIndex("by_member", (q) => q.eq("memberId", m._id)).first()) withWishes++;
     }
-    let draw = { participants: 0, revealed: 0 };
+    let draw = { participants: 0, revealed: 0, late: 0 };
     if (ev) {
       const asg = await ctx.db.query("assignments").withIndex("by_event", (q) => q.eq("eventId", ev._id)).collect();
-      draw = { participants: asg.length, revealed: asg.filter((x) => x.revealedAt).length };
+      const inDraw = new Set(asg.map((x) => x.giverId as string));
+      // Signed in after the draw and not part of it yet.
+      const late = ev.status === "open" ? members.filter((m) => m.status === "active" && !inDraw.has(m._id)).length : 0;
+      draw = { participants: asg.length, revealed: asg.filter((x) => x.revealedAt).length, late };
     }
     return {
       org: { name: org?.name, allowedDomain: org?.allowedDomain ?? null },
@@ -151,7 +157,14 @@ export const members = query({
 });
 
 export const addMember = mutation({
-  args: { token: v.string(), name: v.string(), email: v.string(), department: v.optional(v.string()), gender: v.optional(genderArg) },
+  args: {
+    token: v.string(),
+    name: v.string(),
+    email: v.string(),
+    department: v.optional(v.string()),
+    gender: v.optional(genderArg),
+    allowSameName: v.optional(v.boolean()), // organiser confirmed that a second person really has the same name
+  },
   handler: async (ctx, a) => {
     const adm = needAdmin(await authM(ctx, a.token));
     const name = text(a.name, "Name", 1, 60);
@@ -159,12 +172,12 @@ export const addMember = mutation({
     const department = text(a.department ?? "", "Department", 0, 40);
     const org = await ctx.db.get(adm.member.orgId);
     if (!domainOk(email, org?.allowedDomain)) badRequest("wrong_domain", "That email isn't on your company domain.");
-    const dup = await ctx.db.query("members").withIndex("by_org_email", (q) => q.eq("orgId", adm.member.orgId).eq("email", email)).first();
-    if (dup) conflict("duplicate", "That email is already on the list.");
+    const all = await ctx.db.query("members").withIndex("by_org", (q) => q.eq("orgId", adm.member.orgId)).collect();
+    if (all.some((m) => m.email === email)) conflict("duplicate", "That email is already on the list.");
+    const same = all.find((m) => normName(m.name) === normName(name));
+    if (same && !a.allowSameName) conflict("same_name", `Someone named "${same.name}" (${same.email}) is already on the list. Is this a different person?`);
+    // Nobody is linked here. A person is linked when they sign up or sign in with this exact name AND email.
     const id = await ctx.db.insert("members", { orgId: adm.member.orgId, email, name, department, role: "staff", status: "invited", gender: a.gender });
-    // If this person has already signed in to the app, link them now.
-    const user = await ctx.db.query("users").withIndex("by_email", (q) => q.eq("email", email)).first();
-    if (user) await ctx.db.patch(id, { userId: user._id, status: "active" });
     await audit(ctx, adm.member.orgId, adm.member.memberId, "member.add", { email });
     return { id: id as string };
   },
@@ -191,9 +204,6 @@ export const updateMemberEmail = mutation({
     const dup = await ctx.db.query("members").withIndex("by_org_email", (q) => q.eq("orgId", adm.member.orgId).eq("email", email)).first();
     if (dup) conflict("duplicate", "That email is already on the list.");
     await ctx.db.patch(id!, { email });
-    // Same as adding: if this email already belongs to someone who has signed in, link them now.
-    const user = await ctx.db.query("users").withIndex("by_email", (q) => q.eq("email", email)).first();
-    if (user) await ctx.db.patch(id!, { userId: user._id, status: "active" });
     await audit(ctx, adm.member.orgId, adm.member.memberId, "member.email_update", { id: a.id, from: m!.email, to: email });
     return { ok: true };
   },
@@ -212,6 +222,8 @@ export const importMembers = mutation({
     const org = await ctx.db.get(adm.member.orgId);
     const existing = await ctx.db.query("members").withIndex("by_org", (q) => q.eq("orgId", adm.member.orgId)).collect();
     const seen = new Set(existing.map((e) => e.email.toLowerCase()));
+    const names = new Map(existing.map((e) => [normName(e.name), e.email] as const));
+    const warnings: { row: number; reason: string }[] = [];
     const valid: { name: string; email: string; department: string; gender?: "male" | "female" }[] = [];
     const skipped: { row: number; reason: string }[] = [];
     rows.forEach((r, i) => {
@@ -221,17 +233,44 @@ export const importMembers = mutation({
       const gender = parseGender(r[3]);
       if (!name || name.length > 60 || department.length > 40 || !isEmail(email)) return skipped.push({ row: i + 1, reason: "Missing name or invalid email" });
       if (!domainOk(email, org?.allowedDomain)) return skipped.push({ row: i + 1, reason: "Not on company domain" });
-      if (seen.has(email)) return skipped.push({ row: i + 1, reason: "Already added" });
+      if (seen.has(email)) return skipped.push({ row: i + 1, reason: existing.some((e) => e.email === email) ? "Already on the list" : "Duplicate email in this file" });
       seen.add(email);
+      const dupe = names.get(normName(name));
+      if (dupe) warnings.push({ row: i + 1, reason: `Same name as ${dupe}. Added anyway, check it is a different person.` });
+      names.set(normName(name), email);
       valid.push({ name, email, department, gender });
     });
     if (!dryRun) {
-      for (const m of valid) {
-        await ctx.db.insert("members", { orgId: adm.member.orgId, ...m, role: "staff", status: "invited" });
-      }
+      for (const m of valid) await ctx.db.insert("members", { orgId: adm.member.orgId, ...m, role: "staff", status: "invited" });
       await audit(ctx, adm.member.orgId, adm.member.memberId, "member.import", { count: valid.length });
     }
-    return { dryRun, toAdd: valid.length, preview: valid.slice(0, 20), skipped };
+    return { dryRun, toAdd: valid.length, preview: valid.slice(0, 20), skipped, warnings };
+  },
+});
+
+/**
+ * Undo a wrong claim. If someone signed up as a listed person who isn't them (names and emails are not secret),
+ * the organiser releases the seat: it goes back to "not signed in" and the real person can sign up with their name and email.
+ * The account that held it keeps existing but belongs to no company. A seat that already spun keeps its pairing.
+ */
+export const releaseMember = mutation({
+  args: { token: v.string(), id: v.string() },
+  handler: async (ctx, a) => {
+    const adm = needAdmin(await authM(ctx, a.token));
+    const id = ctx.db.normalizeId("members", a.id);
+    const m = id ? await ctx.db.get(id) : null;
+    if (!id || !m || m.orgId !== adm.member.orgId) notFound(); // never touch another company's member
+    if (m!.role === "admin") badRequest("self", "You can't release an organiser.");
+    if (!m!.userId) conflict("not_claimed", "Nobody has signed up as this person yet.");
+    const userId = m!.userId!;
+    for (const s of await ctx.db.query("sessions").withIndex("by_user", (q) => q.eq("userId", userId)).collect()) {
+      if (s.orgId === adm.member.orgId) await ctx.db.delete(s._id); // sign them out of this company
+    }
+    const ev = await activeEvent(ctx, adm.member.orgId);
+    const asg = ev ? await ctx.db.query("assignments").withIndex("by_event_giver", (q) => q.eq("eventId", ev._id).eq("giverId", id!)).first() : null;
+    await ctx.db.patch(id!, { userId: undefined, status: "invited" });
+    await audit(ctx, adm.member.orgId, adm.member.memberId, "member.release", { id: a.id });
+    return { ok: true, hadSpun: !!asg?.revealedAt };
   },
 });
 
@@ -327,5 +366,66 @@ export const draw = mutation({
     await ctx.db.patch(ev!._id, { status: "open", drawnAt: Date.now() });
     await audit(ctx, adm.member.orgId, adm.member.memberId, "event.draw", { participants: pairs.length, redraw: ev!.status === "open" });
     return { participants: pairs.length };
+  },
+});
+
+/**
+ * Add people who signed in after the draw, without changing anything anyone has already seen.
+ *
+ * For each newcomer L we pick a giver G who has NOT spun yet, with giftee X, and re-point G -> L and L -> X.
+ * Everyone still gives to exactly one person and receives from exactly one, and only unrevealed results move.
+ * The men-to-women rule is checked on both new links. If every candidate has already spun there is no safe slot,
+ * and we say so instead of changing a revealed result. All-or-nothing: one failure rolls the whole call back.
+ */
+export const drawLate = mutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const adm = needAdmin(await authM(ctx, token));
+    const ev = await activeEvent(ctx, adm.member.orgId);
+    if (!ev || ev.status !== "open") conflict("not_open", "Draw the names first. Late joiners are added after the draw.");
+    const asg = await ctx.db.query("assignments").withIndex("by_event", (q) => q.eq("eventId", ev!._id)).collect();
+    const members = await ctx.db.query("members").withIndex("by_org", (q) => q.eq("orgId", adm.member.orgId)).collect();
+    const byId = new Map(members.map((m) => [m._id as string, m]));
+    const inDraw = new Set(asg.map((x) => x.giverId as string));
+    const late = members.filter((m) => m.status === "active" && !inDraw.has(m._id));
+    if (late.length === 0) conflict("nobody_late", "Everyone who has signed in is already in the draw.");
+    const unset = late.filter((m) => !m.gender);
+    if (unset.length) conflict("gender_missing", `Set male or female on the Staff page for: ${unset.map((p) => p.name).join(", ")}.`);
+
+    // Working copy of the links that can still move (unrevealed). doc is unset for people added in this call.
+    type Link = { giver: string; giftee: string; doc?: Id<"assignments">; changed: boolean };
+    const links: Link[] = [];
+    for (const x of asg) {
+      if (x.revealedAt) continue;
+      links.push({ giver: x.giverId, giftee: await decrypt(x.gifteeEnc, `${ev!._id}:${x.giverId}`), doc: x._id, changed: false });
+    }
+
+    for (const l of shuffle(late)) {
+      const lg = l.gender!;
+      const fits = links.filter((k) => {
+        const g = byId.get(k.giver);
+        const x = byId.get(k.giftee);
+        if (!g || !x || k.giver === l._id || k.giftee === l._id) return false;
+        if (g.gender === "male" && lg !== "female") return false; // G -> L
+        if (lg === "male" && x.gender !== "female") return false; // L -> X
+        return true;
+      });
+      const pick = shuffle(fits)[0];
+      if (!pick) {
+        conflict("no_slot", `There is no safe way to add ${l.name}: everyone they could be matched with has already spun, and spun results never change.`);
+      }
+      links.push({ giver: l._id, giftee: pick!.giftee, changed: true }); // L -> X
+      pick!.giftee = l._id; // G -> L
+      pick!.changed = true;
+    }
+
+    for (const k of links) {
+      if (!k.changed) continue;
+      const gifteeEnc = await encrypt(k.giftee, `${ev!._id}:${k.giver}`);
+      if (k.doc) await ctx.db.patch(k.doc, { gifteeEnc });
+      else await ctx.db.insert("assignments", { eventId: ev!._id, orgId: adm.member.orgId, giverId: k.giver as Id<"members">, gifteeEnc });
+    }
+    await audit(ctx, adm.member.orgId, adm.member.memberId, "event.draw_late", { added: late.length });
+    return { added: late.length };
   },
 });

@@ -94,7 +94,7 @@ export function SpinPanel({ me, initial }: { me: Me; initial: Reveal | null }) {
             <LockIcon />
             {ev?.status === "draft"
               ? "The wheel unlocks once your organiser runs the draw. Meanwhile, fill in your wishlist."
-              : "You joined after the names were drawn. Ask your organiser to redraw (possible until someone spins)."}
+              : "You joined after the names were drawn. Ask your organiser to add late joiners; you'll be able to spin once they do."}
           </p>
         ))}
       {phase === "spinning" && (

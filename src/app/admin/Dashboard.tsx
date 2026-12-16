@@ -12,7 +12,7 @@ export type Overview = {
   org: { name: string; allowedDomain: string | null };
   event: null | { name: string; budget: string; exchangeDate: string | null; status: "draft" | "open" | "closed"; drawnAt: string | null };
   members: { total: number; active: number; withWishes: number };
-  draw: { participants: number; revealed: number };
+  draw: { participants: number; revealed: number; late: number };
 };
 
 export function Dashboard() {
@@ -134,6 +134,22 @@ function DrawCard({ o, onDone }: { o: Overview; onDone: () => void }) {
   const drawn = o.event.status === "open";
   const locked = drawn && o.draw.revealed > 0;
   const waiting = o.members.total - o.members.active;
+  const late = drawn ? o.draw.late : 0;
+
+  async function addLate() {
+    const who = `${late} ${late === 1 ? "person who signed" : "people who signed"} in after the draw`;
+    if (!window.confirm(`Add ${who}? Nobody who has already spun will see a change.`)) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await api("/admin/event/draw/late", { method: "POST", body: {} });
+      onDone();
+    } catch (e) {
+      setErr((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function draw() {
     const msg = drawn
@@ -157,19 +173,31 @@ function DrawCard({ o, onDone }: { o: Overview; onDone: () => void }) {
       <h2 style={{ fontSize: "1.4rem" }}>{drawn ? "Names are drawn 🎉" : "Draw names"}</h2>
       <p className="muted" style={{ marginTop: 6, fontSize: "0.95rem" }}>
         {locked
-          ? "Someone has already spun, so the draw is locked for fairness."
+          ? "Someone has already spun, so the draw is locked for fairness. Late joiners can still be added without changing anyone's result."
           : drawn
             ? "Nobody has spun yet, so you can still redraw to include late joiners."
             : o.members.active < 3
               ? "At least 3 people need to sign in first."
               : `${o.members.active} people are ready.${waiting ? ` ${waiting} haven't signed in yet.` : ""}`}
       </p>
-      <FormError message={err} />
-      {!locked && (
-        <button className="btn btn-red btn-sm" style={{ marginTop: 14 }} onClick={draw} disabled={busy || o.members.active < 3}>
-          {busy ? "Drawing…" : drawn ? "Redraw names" : "Draw names now"}
-        </button>
+      {late > 0 && (
+        <p className="pill pill-gold pill-dot" style={{ marginTop: 10 }}>
+          {late} signed in after the draw
+        </p>
       )}
+      <FormError message={err} />
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
+        {late > 0 && (
+          <button className="btn btn-gold btn-sm" onClick={addLate} disabled={busy}>
+            {busy ? "Adding…" : `Add ${late} late joiner${late === 1 ? "" : "s"}`}
+          </button>
+        )}
+        {!locked && (
+          <button className="btn btn-red btn-sm" onClick={draw} disabled={busy || o.members.active < 3}>
+            {busy ? "Drawing…" : drawn ? "Redraw names" : "Draw names now"}
+          </button>
+        )}
+      </div>
     </section>
   );
 }
@@ -181,7 +209,7 @@ function ShareCard() {
     <section className="card">
       <h2 style={{ fontSize: "1.4rem" }}>Invite your team</h2>
       <p className="muted" style={{ marginTop: 6, fontSize: "0.95rem" }}>
-        Share this link. People you&apos;ve added create an account with that email.
+        Share this link. People on your staff list sign up with their name and work email, exactly as you entered them.
       </p>
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
         <input className="input" readOnly value={link} aria-label="Sign-in link" style={{ flex: 1, minWidth: 0 }} />
